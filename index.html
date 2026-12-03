@@ -3,26 +3,25 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-  <title>3D Minecraft Logo Jump Challenge</title>
+  <title>Minecraft 3D Evil Head Runner</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
-      background: #0d1117;
+      background: #000;
       color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
       width: 100vw;
       height: 100vh;
-      display: flex;
-      flex-direction: column;
+      touch-action: none;
     }
-    #canvas-container {
-      flex: 1;
+    #game-container {
       width: 100%;
+      height: 100%;
       position: relative;
     }
-    #ui-overlay {
+    #ui-bar {
       position: absolute;
       top: 15px;
       left: 15px;
@@ -32,66 +31,60 @@
       pointer-events: none;
       z-index: 10;
     }
-    .badge {
+    .hud-card {
       background: rgba(15, 23, 42, 0.85);
       border: 2px solid #38bdf8;
       border-radius: 12px;
       padding: 8px 16px;
       font-weight: 800;
-      font-size: 15px;
-      color: #f8fafc;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-    }
-    .badge span { color: #4ade80; }
-
-    #quiz-box {
-      position: absolute;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 92%;
-      max-width: 480px;
-      background: rgba(15, 23, 42, 0.95);
-      border: 2px solid #334155;
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-      z-index: 10;
-      backdrop-filter: blur(10px);
-    }
-    #question {
       font-size: 16px;
-      font-weight: 700;
-      text-align: center;
-      margin-bottom: 14px;
-      color: #f1f5f9;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      color: #f8fafc;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
     }
-    .options-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .hud-card span { color: #facc15; }
+
+    /* Touch Controls for Mobile */
+    #mobile-controls {
+      position: absolute;
+      bottom: 25px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 15;
     }
-    .btn {
-      background: #1e293b;
-      border: 2px solid #475569;
-      color: #fff;
-      font-size: 14px;
+    .ctrl-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 3px solid #64748b;
+      color: white;
+      font-size: 26px;
       font-weight: bold;
-      padding: 12px 10px;
-      border-radius: 12px;
-      cursor: pointer;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      transition: all 0.15s ease;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      transition: transform 0.1s;
     }
-    .btn:active { transform: scale(0.95); }
-    .btn.correct { background: #15803d !important; border-color: #22c55e !important; }
-    .btn.wrong { background: #b91c1c !important; border-color: #ef4444 !important; }
+    .ctrl-btn:active {
+      transform: scale(0.9);
+      background: #3b82f6;
+      border-color: #93c5fd;
+    }
+    #jump-btn {
+      background: rgba(234, 88, 12, 0.85);
+      border-color: #f97316;
+    }
+    #jump-btn:active {
+      background: #ea580c;
+    }
 
-    /* Modals */
+    /* Screen Modals */
     .screen {
       position: absolute;
       inset: 0;
@@ -105,11 +98,12 @@
       z-index: 100;
     }
     .screen h1 {
-      font-size: 32px;
+      font-size: 36px;
       font-weight: 900;
-      color: #facc15;
+      color: #ef4444;
       margin-bottom: 12px;
-      text-shadow: 0 4px 10px rgba(250, 204, 21, 0.3);
+      text-shadow: 0 4px 15px rgba(239, 68, 68, 0.5);
+      letter-spacing: 1px;
     }
     .screen p {
       font-size: 16px;
@@ -119,15 +113,15 @@
       line-height: 1.5;
     }
     .play-btn {
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      background: linear-gradient(135deg, #ef4444, #dc2626);
       color: white;
       font-size: 18px;
       font-weight: 800;
-      padding: 14px 40px;
+      padding: 16px 48px;
       border: none;
       border-radius: 999px;
       cursor: pointer;
-      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
       transition: transform 0.1s;
     }
     .play-btn:active { transform: scale(0.96); }
@@ -136,55 +130,51 @@
 </head>
 <body>
 
-<div id="canvas-container">
-  <div id="ui-overlay">
-    <div class="badge">STAGE: <span id="stage-text">1 / 5</span></div>
-    <div class="badge">SCORE: <span id="score-text">0</span></div>
+<div id="game-container">
+  <div id="ui-bar">
+    <div class="hud-card">SCORE: <span id="score-val">0</span>m</div>
+    <div class="hud-card">COINS: <span id="coin-val" style="color:#f59e0b">0</span> ⭐</div>
   </div>
 
-  <div id="quiz-box">
-    <div id="question">Loading question...</div>
-    <div class="options-grid" id="options"></div>
+  <!-- Mobile Controls -->
+  <div id="mobile-controls">
+    <div style="display:flex; gap:16px;">
+      <button class="ctrl-btn" id="btn-left">◀</button>
+      <button class="ctrl-btn" id="btn-right">▶</button>
+    </div>
+    <button class="ctrl-btn" id="jump-btn">⬆</button>
   </div>
 
   <!-- Start Screen -->
   <div class="screen" id="start-screen">
-    <h1>3D MINECRAFT JUMP</h1>
-    <p>Guess the correct brand logo to make Steve jump across Minecraft 3D platforms! Wrong choice drops him into lava!</p>
-    <button class="play-btn" onclick="startGame()">START 3D GAME 🎮</button>
+    <h1 style="color:#facc15">EVIL HEAD RUNNER</h1>
+    <p>Bhaago aur saamne aane wale Giant Evil Monster Heads ke muh ke andar se safely guzro!<br/><br/>Controls: Left/Right buttons ya Swipe / Arrow keys se dodge karo aur Jump button se chhalang lagao!</p>
+    <button class="play-btn" onclick="startGame()">START RUNNING 🏃💨</button>
   </div>
 
   <!-- Game Over Screen -->
-  <div class="screen hidden" id="game-over-screen">
-    <h1 style="color: #ef4444;">FELL INTO LAVA! 🔥</h1>
-    <p>Galat logo chunne se jump miss ho gaya aur Steve neeche gir gaya!<br/>Final Score: <b id="final-score" style="color:#4ade80;">0</b></p>
-    <button class="play-btn" onclick="restartGame()">TRY AGAIN 🔄</button>
-  </div>
-
-  <!-- Victory Screen -->
-  <div class="screen hidden" id="win-screen">
-    <h1 style="color: #4ade80;">CHALLENGE WON! 🏆</h1>
-    <p>Zabardast! Saare 3D platforms safely cross kar liye!<br/>Final Score: <b id="win-score" style="color:#facc15;">500</b></p>
-    <button class="play-btn" onclick="restartGame()">PLAY AGAIN 🎮</button>
+  <div class="screen hidden" id="gameover-screen">
+    <h1>CRASHED! 💀</h1>
+    <p>Evil Head ke teeth ya obstacle se takra gaye!<br/><br/>Distance: <b id="final-dist" style="color:#38bdf8">0</b> meters<br/>Coins: <b id="final-coins" style="color:#facc15">0</b></p>
+    <button class="play-btn" onclick="restartGame()">PLAY AGAIN 🔄</button>
   </div>
 </div>
 
 <script>
-// --- Three.js 3D Setup ---
-const container = document.getElementById('canvas-container');
+// --- Three.js Setup ---
+const container = document.getElementById('game-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87CEEB); // Sky blue
-scene.fog = new THREE.Fog(0x87CEEB, 25, 75);
+scene.background = new THREE.Color(0x0f172a); // dark evil sky
+scene.fog = new THREE.Fog(0x0f172a, 30, 95);
 
-const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 1000);
-camera.position.set(0, 9, 16);
-camera.lookAt(0, 3, 0);
+const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+camera.position.set(0, 5, 8);
+camera.lookAt(0, 2, -10);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(container.clientWidth, container.clientHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
 window.addEventListener('resize', () => {
@@ -194,341 +184,423 @@ window.addEventListener('resize', () => {
 });
 
 // Lighting
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.7);
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.8);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xfffaed, 1.0);
-dirLight.position.set(15, 30, 20);
+const dirLight = new THREE.DirectionalLight(0xff6b6b, 1.2);
+dirLight.position.set(10, 25, 10);
 dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = 1024;
-dirLight.shadow.mapSize.height = 1024;
-dirLight.shadow.camera.near = 0.5;
-dirLight.shadow.camera.far = 80;
-dirLight.shadow.camera.left = -15;
-dirLight.shadow.camera.right = 15;
-dirLight.shadow.camera.top = 15;
-dirLight.shadow.camera.bottom = -15;
 scene.add(dirLight);
 
-// Lava Pit (danger floor)
-const lavaGeo = new THREE.PlaneGeometry(100, 100);
-const lavaMat = new THREE.MeshBasicMaterial({ color: 0xd9381e });
-const lavaMesh = new THREE.Mesh(lavaGeo, lavaMat);
-lavaMesh.rotation.x = -Math.PI / 2;
-lavaMesh.position.y = -6;
-scene.add(lavaMesh);
+// Lanes setup (-3.5 = Left, 0 = Center, 3.5 = Right)
+const LANES = [-3.2, 0, 3.2];
+let currentLane = 1;
+let targetX = LANES[currentLane];
 
-// Clouds
-const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
-function addCloud(x, y, z) {
-  const g = new THREE.Group();
-  for(let i = 0; i < 4; i++) {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(4 + Math.random()*2, 1.2, 3), cloudMat);
-    box.position.set(i*2, 0, (Math.random()-0.5)*2);
-    g.add(box);
-  }
-  g.position.set(x, y, z);
-  scene.add(g);
-  return g;
+// Endless Track Road Blocks
+const trackSegments = [];
+const segmentLength = 40;
+const numSegments = 4;
+
+function createRoadSegment(zPos) {
+  const segGroup = new THREE.Group();
+  
+  // Center running track
+  const roadGeo = new THREE.BoxGeometry(11, 1, segmentLength);
+  const roadMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+  const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+  roadMesh.position.y = -0.5;
+  roadMesh.receiveShadow = true;
+  segGroup.add(roadMesh);
+
+  // Border glowing rails
+  const railGeo = new THREE.BoxGeometry(0.6, 0.8, segmentLength);
+  const railMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+  const leftRail = new THREE.Mesh(railGeo, railMat);
+  leftRail.position.set(-5.6, 0.4, 0);
+  const rightRail = new THREE.Mesh(railGeo, railMat);
+  rightRail.position.set(5.6, 0.4, 0);
+  segGroup.add(leftRail);
+  segGroup.add(rightRail);
+
+  // Lava floor below
+  const lavaGeo = new THREE.PlaneGeometry(80, segmentLength);
+  const lavaMat = new THREE.MeshBasicMaterial({ color: 0xd97706 });
+  const lava = new THREE.Mesh(lavaGeo, lavaMat);
+  lava.rotation.x = -Math.PI / 2;
+  lava.position.y = -6;
+  segGroup.add(lava);
+
+  segGroup.position.z = zPos;
+  scene.add(segGroup);
+  return segGroup;
 }
-addCloud(-18, 15, -15);
-addCloud(10, 17, -25);
-addCloud(-5, 12, -30);
 
-// Helper function to create Minecraft voxel texture block
-function createBlock(w, h, d, topColor, sideColor) {
-  const mats = [
-    new THREE.MeshLambertMaterial({ color: sideColor }), // right
-    new THREE.MeshLambertMaterial({ color: sideColor }), // left
-    new THREE.MeshLambertMaterial({ color: topColor }),  // top (grass)
-    new THREE.MeshLambertMaterial({ color: sideColor }), // bottom
-    new THREE.MeshLambertMaterial({ color: sideColor }), // front
-    new THREE.MeshLambertMaterial({ color: sideColor })  // back
-  ];
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
+for (let i = 0; i < numSegments; i++) {
+  trackSegments.push(createRoadSegment(-i * segmentLength));
 }
 
-// Platforms
-const startPlatform = createBlock(4.5, 5, 4.5, 0x48bb78, 0x78350f);
-startPlatform.position.set(-5, 0.5, 0);
-scene.add(startPlatform);
+// Steve Character Setup
+const player = new THREE.Group();
+scene.add(player);
 
-const targetPlatform = createBlock(5, 5, 5, 0x22c55e, 0x78350f);
-targetPlatform.position.set(5, 0.5, 0);
-scene.add(targetPlatform);
-
-// 3D Minecraft Big-Head Steve Character
-const playerGroup = new THREE.Group();
-scene.add(playerGroup);
-
-// Steve's Giant Blocky Head
-const headGeo = new THREE.BoxGeometry(2.4, 2.4, 2.4);
-const skinColor = 0xf6ad55;
-const hairColor = 0x2d3748;
-const headMats = [
-  new THREE.MeshLambertMaterial({ color: skinColor }),
-  new THREE.MeshLambertMaterial({ color: skinColor }),
-  new THREE.MeshLambertMaterial({ color: hairColor }), // top hair
-  new THREE.MeshLambertMaterial({ color: skinColor }),
-  new THREE.MeshLambertMaterial({ color: skinColor }), // face
-  new THREE.MeshLambertMaterial({ color: hairColor })  // back hair
-];
-const headMesh = new THREE.Mesh(headGeo, headMats);
-headMesh.position.y = 3.2;
-headMesh.castShadow = true;
-playerGroup.add(headMesh);
-
-// Steve's Eyes
-const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-const eyeBlueMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
-
-const leftEyeW = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.1), eyeWhiteMat);
-leftEyeW.position.set(-0.6, 3.2, 1.22);
-playerGroup.add(leftEyeW);
-const leftEyeP = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 0.12), eyeBlueMat);
-leftEyeP.position.set(-0.5, 3.2, 1.23);
-playerGroup.add(leftEyeP);
-
-const rightEyeW = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.1), eyeWhiteMat);
-rightEyeW.position.set(0.6, 3.2, 1.22);
-playerGroup.add(rightEyeW);
-const rightEyeP = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 0.12), eyeBlueMat);
-rightEyeP.position.set(0.7, 3.2, 1.23);
-playerGroup.add(rightEyeP);
-
-// Steve's Cyan Shirt Body
-const bodyMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(1.6, 1.5, 1.0),
-  new THREE.MeshLambertMaterial({ color: 0x06b6d4 })
+// Head
+const head = new THREE.Mesh(
+  new THREE.BoxGeometry(1.2, 1.2, 1.2),
+  new THREE.MeshLambertMaterial({ color: 0xf6ad55 })
 );
-bodyMesh.position.y = 1.35;
-bodyMesh.castShadow = true;
-playerGroup.add(bodyMesh);
+head.position.y = 2.2;
+player.add(head);
+
+// Torso
+const body = new THREE.Mesh(
+  new THREE.BoxGeometry(1.2, 1.4, 0.7),
+  new THREE.MeshLambertMaterial({ color: 0x0284c7 }) // blue shirt
+);
+body.position.y = 1.0;
+player.add(body);
+
+// Left & Right Legs
+const legMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a }); // blue pants
+const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.6), legMat);
+leftLeg.position.set(-0.35, -0.2, 0);
+player.add(leftLeg);
+
+const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.6), legMat);
+rightLeg.position.set(0.35, -0.2, 0);
+player.add(rightLeg);
 
 // Arms
-const leftArm = new THREE.Mesh(
-  new THREE.BoxGeometry(0.5, 1.4, 0.6),
-  new THREE.MeshLambertMaterial({ color: 0x0891b2 })
-);
-leftArm.position.set(-1.1, 1.35, 0);
-leftArm.castShadow = true;
-playerGroup.add(leftArm);
+const armMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
+const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), armMat);
+leftArm.position.set(-0.85, 1.0, 0);
+player.add(leftArm);
 
-const rightArm = new THREE.Mesh(
-  new THREE.BoxGeometry(0.5, 1.4, 0.6),
-  new THREE.MeshLambertMaterial({ color: 0x0891b2 })
-);
-rightArm.position.set(1.1, 1.35, 0);
-rightArm.castShadow = true;
-playerGroup.add(rightArm);
+const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), armMat);
+rightArm.position.set(0.85, 1.0, 0);
+player.add(rightArm);
 
-// Blue Legs
-const leftLeg = new THREE.Mesh(
-  new THREE.BoxGeometry(0.65, 0.9, 0.7),
-  new THREE.MeshLambertMaterial({ color: 0x1e3a8a })
-);
-leftLeg.position.set(-0.4, 0.35, 0);
-leftLeg.castShadow = true;
-playerGroup.add(leftLeg);
+player.position.set(0, 0.7, 0);
 
-const rightLeg = new THREE.Mesh(
-  new THREE.BoxGeometry(0.65, 0.9, 0.7),
-  new THREE.MeshLambertMaterial({ color: 0x1e3a8a })
-);
-rightLeg.position.set(0.4, 0.35, 0);
-rightLeg.castShadow = true;
-playerGroup.add(rightLeg);
+// --- Giant Evil Heads Generator ---
+const evilHeads = [];
+const obstacles = [];
+const coins = [];
 
-// Starting position on platform 1
-const initialPos = { x: -5, y: 3.0, z: 0 };
-playerGroup.position.set(initialPos.x, initialPos.y, initialPos.z);
+function createGiantEvilHead(zPos, openLane) {
+  const headGroup = new THREE.Group();
+  
+  // Giant Head Dimensions
+  const headW = 12, headH = 10, headD = 6;
+  const evilSkin = new THREE.MeshLambertMaterial({ color: 0x1c1917 }); // dark evil stone
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 }); // glowing red evil eyes
+  const toothMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
 
-// --- Quiz Questions ---
-const questions = [
-  {
-    q: "YouTube ka asli official color combo kaunsa hai?",
-    options: [
-      { text: "Red & White", correct: true, color: "#FF0000" },
-      { text: "Blue & Yellow", correct: false, color: "#2563EB" },
-      { text: "Green & Black", correct: false, color: "#16A34A" },
-      { text: "Purple & Red", correct: false, color: "#9333EA" }
-    ]
-  },
-  {
-    q: "Minecraft Creeper ka face color kya hota hai?",
-    options: [
-      { text: "Pink Pig", correct: false, color: "#EC4899" },
-      { text: "Green & Black", correct: true, color: "#15803D" },
-      { text: "Cyan & Blue", correct: false, color: "#06B6D4" },
-      { text: "Orange Gold", correct: false, color: "#EA580C" }
-    ]
-  },
-  {
-    q: "Spotify ka official icon kya hai?",
-    options: [
-      { text: "Green Soundwaves", correct: true, color: "#1DB954" },
-      { text: "Orange Flame", correct: false, color: "#F97316" },
-      { text: "Blue Bird", correct: false, color: "#0284C7" },
-      { text: "Red Musical Note", correct: false, color: "#DC2626" }
-    ]
-  },
-  {
-    q: "WhatsApp ka real theme color kaunsa hai?",
-    options: [
-      { text: "Purple Chat", correct: false, color: "#8B5CF6" },
-      { text: "Bright Green", correct: true, color: "#25D366" },
-      { text: "Yellow Chat", correct: false, color: "#EAB308" },
-      { text: "Navy Blue", correct: false, color: "#1E3A8A" }
-    ]
-  },
-  {
-    q: "Instagram ka classic gradient kaisa hota hai?",
-    options: [
-      { text: "Black & White", correct: false, color: "#475569" },
-      { text: "Purple to Pink/Orange", correct: true, color: "#E1306C" },
-      { text: "Green & Cyan", correct: false, color: "#10B981" },
-      { text: "Gold & Silver", correct: false, color: "#CA8A04" }
-    ]
+  // Forehead & Cranium
+  const cranium = new THREE.Mesh(new THREE.BoxGeometry(headW, 4, headD), evilSkin);
+  cranium.position.y = 7;
+  headGroup.add(cranium);
+
+  // Left cheek block
+  const leftCheek = new THREE.Mesh(new THREE.BoxGeometry(3.5, 5, headD), evilSkin);
+  leftCheek.position.set(-4.25, 2.5, 0);
+  headGroup.add(leftCheek);
+
+  // Right cheek block
+  const rightCheek = new THREE.Mesh(new THREE.BoxGeometry(3.5, 5, headD), evilSkin);
+  rightCheek.position.set(4.25, 2.5, 0);
+  headGroup.add(rightCheek);
+
+  // Glowing Red Evil Eyes
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 0.8), eyeMat);
+  eyeL.position.set(-2.8, 6.8, headD/2 + 0.2);
+  const eyeR = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 0.8), eyeMat);
+  eyeR.position.set(2.8, 6.8, headD/2 + 0.2);
+  headGroup.add(eyeL);
+  headGroup.add(eyeR);
+
+  // Giant Upper Teeth
+  for (let x = -3; x <= 3; x += 1.5) {
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.8), toothMat);
+    tooth.position.set(x, 4.5, headD/2 + 0.1);
+    headGroup.add(tooth);
   }
-];
 
-let stage = 0;
-let score = 0;
-let isJumping = false;
-let jumpProgress = 0;
-let jumpSuccess = true;
+  // Blocking teeth/pillar in 2 lanes, leaving ONE open lane to pass through!
+  LANES.forEach((laneX, idx) => {
+    if (idx !== openLane) {
+      // Barrier obstacle inside closed lane
+      const barrier = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 4, 1.5),
+        new THREE.MeshLambertMaterial({ color: 0x7f1d1d })
+      );
+      barrier.position.set(laneX, 2, 0);
+      headGroup.add(barrier);
 
-function loadQuestion() {
-  const currentQ = questions[stage];
-  document.getElementById('stage-text').innerText = `${stage + 1} / ${questions.length}`;
-  document.getElementById('question').innerText = currentQ.q;
-
-  const optsContainer = document.getElementById('options');
-  optsContainer.innerHTML = '';
-
-  const shuffled = [...currentQ.options].sort(() => Math.random() - 0.5);
-  shuffled.forEach(opt => {
-    const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.innerHTML = `<span style="width:12px; height:12px; border-radius:3px; background:${opt.color}; display:inline-block;"></span> ${opt.text}`;
-    btn.onclick = () => handleChoice(opt, btn);
-    optsContainer.appendChild(btn);
+      // Spikes
+      const spike = new THREE.Mesh(
+        new THREE.ConeGeometry(0.8, 2, 4),
+        new THREE.MeshLambertMaterial({ color: 0xef4444 })
+      );
+      spike.position.set(laneX, 4.5, 0);
+      headGroup.add(spike);
+    }
   });
 
-  // Reset player position for current stage
-  playerGroup.position.set(initialPos.x, initialPos.y, initialPos.z);
-  playerGroup.rotation.set(0, 0, 0);
-  isJumping = false;
-  jumpProgress = 0;
+  headGroup.position.z = zPos;
+  headGroup.userData = { openLane: openLane, passed: false };
+  scene.add(headGroup);
+  evilHeads.push(headGroup);
 }
 
-function handleChoice(opt, btn) {
-  if (isJumping) return;
+// Normal TNT / Block Obstacles
+function createBlockObstacle(zPos, laneIdx) {
+  const geo = new THREE.BoxGeometry(2, 1.8, 2);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xdc2626 }); // TNT Red
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(LANES[laneIdx], 1, zPos);
+  scene.add(mesh);
+  obstacles.push(mesh);
+}
 
-  const allBtns = document.querySelectorAll('.btn');
-  allBtns.forEach(b => b.disabled = true);
+// Gold Coins
+function createCoin(zPos, laneIdx) {
+  const geo = new THREE.CylinderGeometry(0.7, 0.7, 0.2, 12);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = Math.PI / 2;
+  mesh.position.set(LANES[laneIdx], 1.5, zPos);
+  scene.add(mesh);
+  coins.push(mesh);
+}
 
-  if (opt.correct) {
-    btn.classList.add('correct');
-    jumpSuccess = true;
-  } else {
-    btn.classList.add('wrong');
-    jumpSuccess = false;
+// Spawn initial obstacles & evil heads
+let spawnZ = -30;
+function spawnWorldAhead() {
+  while (spawnZ > player.position.z - 220) {
+    const r = Math.random();
+    if (r < 0.45) {
+      // Spawn Giant Evil Head
+      const safeLane = Math.floor(Math.random() * 3);
+      createGiantEvilHead(spawnZ, safeLane);
+      spawnZ -= 35;
+    } else {
+      // Spawn simple obstacles and coins
+      const obsLane = Math.floor(Math.random() * 3);
+      createBlockObstacle(spawnZ, obsLane);
+      
+      const coinLane = (obsLane + 1) % 3;
+      createCoin(spawnZ, coinLane);
+      createCoin(spawnZ - 5, coinLane);
+      spawnZ -= 25;
+    }
   }
-
-  isJumping = true;
-  jumpProgress = 0;
 }
+
+// --- Game Logic & Physics ---
+let isPlaying = false;
+let distance = 0;
+let collectedCoins = 0;
+let runSpeed = 0.45;
+let jumpVelocity = 0;
+let isJumping = false;
+const GRAVITY = 0.022;
+
+function moveLeft() {
+  if (!isPlaying) return;
+  if (currentLane > 0) {
+    currentLane--;
+    targetX = LANES[currentLane];
+  }
+}
+
+function moveRight() {
+  if (!isPlaying) return;
+  if (currentLane < 2) {
+    currentLane++;
+    targetX = LANES[currentLane];
+  }
+}
+
+function doJump() {
+  if (!isPlaying) return;
+  if (!isJumping) {
+    jumpVelocity = 0.38;
+    isJumping = true;
+  }
+}
+
+// Key Controls
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft();
+  if (e.key === 'ArrowRight' || e.key === 'd') moveRight();
+  if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w') doJump();
+});
+
+// Button Controls
+document.getElementById('btn-left').addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft(); });
+document.getElementById('btn-right').addEventListener('touchstart', (e) => { e.preventDefault(); moveRight(); });
+document.getElementById('jump-btn').addEventListener('touchstart', (e) => { e.preventDefault(); doJump(); });
+document.getElementById('btn-left').addEventListener('click', moveLeft);
+document.getElementById('btn-right').addEventListener('click', moveRight);
+document.getElementById('jump-btn').addEventListener('click', doJump);
+
+// Touch Swipe Detection
+let touchStartX = 0, touchStartY = 0;
+window.addEventListener('touchstart', (e) => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+});
+window.addEventListener('touchend', (e) => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 35) moveRight();
+    else if (dx < -35) moveLeft();
+  } else {
+    if (dy < -35) doJump();
+  }
+});
 
 function startGame() {
   document.getElementById('start-screen').classList.add('hidden');
-  stage = 0;
-  score = 0;
-  document.getElementById('score-text').innerText = '0';
-  loadQuestion();
+  document.getElementById('gameover-screen').classList.add('hidden');
+  resetGameState();
+  isPlaying = true;
 }
 
 function restartGame() {
-  document.getElementById('game-over-screen').classList.add('hidden');
-  document.getElementById('win-screen').classList.add('hidden');
-  stage = 0;
-  score = 0;
-  document.getElementById('score-text').innerText = '0';
-  loadQuestion();
+  startGame();
 }
 
-// Animation Loop
-const clock = new THREE.Clock();
+function gameOver() {
+  isPlaying = false;
+  document.getElementById('final-dist').innerText = Math.floor(distance);
+  document.getElementById('final-coins').innerText = collectedCoins;
+  document.getElementById('gameover-screen').classList.remove('hidden');
+}
 
+function resetGameState() {
+  distance = 0;
+  collectedCoins = 0;
+  runSpeed = 0.45;
+  currentLane = 1;
+  targetX = LANES[1];
+  player.position.set(0, 0.7, 0);
+  camera.position.set(0, 5, 8);
+  isJumping = false;
+  jumpVelocity = 0;
+
+  // Clear spawned items
+  evilHeads.forEach(h => scene.remove(h));
+  obstacles.forEach(o => scene.remove(o));
+  coins.forEach(c => scene.remove(c));
+  evilHeads.length = 0;
+  obstacles.length = 0;
+  coins.length = 0;
+
+  spawnZ = -30;
+  spawnWorldAhead();
+}
+
+// --- Animation Loop ---
+let animTime = 0;
 function animate() {
   requestAnimationFrame(animate);
-  const delta = clock.getDelta();
 
-  // Gentle head idle bobbing
-  if (!isJumping) {
-    headMesh.rotation.y = Math.sin(Date.now() * 0.003) * 0.15;
-  }
+  if (isPlaying) {
+    animTime += 0.2;
+    distance += runSpeed;
+    runSpeed = Math.min(0.85, 0.45 + distance * 0.0003); // gradually speed up
 
-  // 3D Jump Physics
-  if (isJumping) {
-    jumpProgress += delta * 1.5; // jump speed
-    if (jumpProgress > 1) jumpProgress = 1;
+    // UI update
+    document.getElementById('score-val').innerText = Math.floor(distance);
+    document.getElementById('coin-val').innerText = collectedCoins;
 
-    const startX = -5;
-    const targetX = jumpSuccess ? 5 : 0; // if wrong, lands right in the lava gap!
+    // Smooth lane transition
+    player.position.x += (targetX - player.position.x) * 0.25;
 
-    playerGroup.position.x = startX + (targetX - startX) * jumpProgress;
-
-    // Arc jump (parabola)
-    const arcHeight = 4.5;
-    const arcY = Math.sin(jumpProgress * Math.PI) * arcHeight;
-    playerGroup.position.y = initialPos.y + arcY;
-
-    // Leg & Arm swinging while jumping
-    leftLeg.rotation.x = Math.sin(jumpProgress * Math.PI * 2) * 0.8;
-    rightLeg.rotation.x = -Math.sin(jumpProgress * Math.PI * 2) * 0.8;
-    leftArm.rotation.x = -Math.sin(jumpProgress * Math.PI * 2) * 1.2;
-    rightArm.rotation.x = Math.sin(jumpProgress * Math.PI * 2) * 1.2;
-
-    // Head tilt during jump
-    playerGroup.rotation.z = -Math.sin(jumpProgress * Math.PI) * 0.2;
-
-    // If wrong, drop into lava
-    if (!jumpSuccess && jumpProgress > 0.6) {
-      const dropProgress = (jumpProgress - 0.6) / 0.4;
-      playerGroup.position.y = initialPos.y + arcY - dropProgress * 12;
-      playerGroup.rotation.x = dropProgress * Math.PI; // spin into lava
-    }
-
-    if (jumpProgress >= 1) {
-      isJumping = false;
-      if (jumpSuccess) {
-        score += 100;
-        document.getElementById('score-text').innerText = score;
-        setTimeout(() => {
-          stage++;
-          if (stage >= questions.length) {
-            document.getElementById('win-score').innerText = score;
-            document.getElementById('win-screen').classList.remove('hidden');
-          } else {
-            loadQuestion();
-          }
-        }, 600);
-      } else {
-        setTimeout(() => {
-          document.getElementById('final-score').innerText = score;
-          document.getElementById('game-over-screen').classList.remove('hidden');
-        }, 500);
+    // Jump Physics
+    if (isJumping) {
+      player.position.y += jumpVelocity;
+      jumpVelocity -= GRAVITY;
+      if (player.position.y <= 0.7) {
+        player.position.y = 0.7;
+        isJumping = false;
       }
     }
+
+    // Move forward (Steve runs into negative Z)
+    player.position.z -= runSpeed;
+
+    // Leg & Arm Running Animation
+    if (!isJumping) {
+      leftLeg.rotation.x = Math.sin(animTime) * 0.7;
+      rightLeg.rotation.x = -Math.sin(animTime) * 0.7;
+      leftArm.rotation.x = -Math.sin(animTime) * 0.7;
+      rightArm.rotation.x = Math.sin(animTime) * 0.7;
+      head.rotation.y = Math.sin(animTime * 0.5) * 0.1;
+    } else {
+      leftLeg.rotation.x = -0.5;
+      rightLeg.rotation.x = 0.3;
+    }
+
+    // Camera follow Steve smoothly
+    camera.position.z = player.position.z + 8;
+    camera.position.x = player.position.x * 0.4;
+    camera.position.y = 4.5 + (isJumping ? 0.8 : 0);
+    camera.lookAt(player.position.x * 0.6, 2, player.position.z - 12);
+
+    // Recycle track segments endlessly
+    trackSegments.forEach(seg => {
+      if (seg.position.z > player.position.z + segmentLength) {
+        seg.position.z -= numSegments * segmentLength;
+      }
+    });
+
+    spawnWorldAhead();
+
+    // Check Collisions with Evil Heads
+    evilHeads.forEach(head => {
+      const distZ = Math.abs(player.position.z - head.position.z);
+      if (distZ < 2.5) {
+        // Player is inside the mouth of the head!
+        const safeLaneIdx = head.userData.openLane;
+        if (currentLane !== safeLaneIdx) {
+          // Crashed into teeth/pillar!
+          gameOver();
+        }
+      }
+    });
+
+    // Check Obstacles Collisions
+    obstacles.forEach(obs => {
+      const dx = Math.abs(player.position.x - obs.position.x);
+      const dz = Math.abs(player.position.z - obs.position.z);
+      const dy = player.position.y - obs.position.y;
+      if (dx < 1.4 && dz < 1.4 && dy < 1.2) {
+        gameOver();
+      }
+    });
+
+    // Check Coin pickups
+    coins.forEach((coin, idx) => {
+      coin.rotation.z += 0.05;
+      const dx = Math.abs(player.position.x - coin.position.x);
+      const dz = Math.abs(player.position.z - coin.position.z);
+      if (dx < 1.4 && dz < 1.4) {
+        collectedCoins += 10;
+        scene.remove(coin);
+        coins.splice(idx, 1);
+      }
+    });
   }
 
   renderer.render(scene, camera);
 }
 
+// Initial spawn & run
+spawnWorldAhead();
 animate();
 </script>
 </body>
