@@ -8,3 +8,318 @@
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #0b0f19; }
     #canvas-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 1; }
+    #hud { position: absolute; top: 15px; left: 0; width: 100%; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; pointer-events: none; }
+    .hud-card { background: rgba(15, 23, 42, 0.85); border: 2px solid #3b82f6; border-radius: 14px; padding: 10px 18px; color: #fff; font-weight: 800; font-size: 18px; }
+    .hud-title { color: #f59e0b; font-size: 20px; text-transform: uppercase; letter-spacing: 1.5px; }
+    #question-card { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); z-index: 10; background: rgba(0, 0, 0, 0.85); border: 2px solid #facc15; border-radius: 20px; padding: 10px 25px; color: #fff; text-align: center; pointer-events: none; }
+    #question-card h2 { font-size: 15px; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px; }
+    #question-card .brand-name { font-size: 24px; color: #facc15; font-weight: 900; margin-top: 2px; }
+    #touch-controls { position: absolute; bottom: 25px; left: 0; width: 100%; z-index: 20; display: flex; justify-content: center; gap: 30px; padding: 0 20px; }
+    .choice-btn { flex: 1; max-width: 170px; height: 75px; border-radius: 20px; border: 3px solid #ffffff; font-size: 20px; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+    .choice-btn:active { transform: scale(0.92); }
+    #left-btn { background: #2563eb; border-color: #60a5fa; }
+    #right-btn { background: #db2777; border-color: #f472b6; }
+    .choice-btn span.sub { font-size: 12px; font-weight: 600; opacity: 0.85; margin-top: 2px; }
+    #overlay-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 15, 29, 0.92); z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .modal-box { background: #1e293b; border: 3px solid #facc15; border-radius: 24px; padding: 30px 40px; text-align: center; max-width: 400px; width: 90%; }
+    .modal-box h1 { font-size: 30px; font-weight: 900; margin-bottom: 12px; }
+    .modal-box p { font-size: 15px; color: #cbd5e1; margin-bottom: 25px; line-height: 1.5; }
+    .btn-play { background: #22c55e; color: white; border: none; border-radius: 14px; padding: 15px 35px; font-size: 20px; font-weight: 800; cursor: pointer; text-transform: uppercase; width: 100%; }
+    .btn-play:active { transform: scale(0.96); }
+    #feedback { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); z-index: 30; font-size: 40px; font-weight: 900; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity 0.3s, transform 0.3s; }
+  </style>
+</head>
+<body>
+
+  <div id="hud">
+    <div class="hud-card hud-title">DEVIL VS LOGO</div>
+    <div class="hud-card" id="stage-card">STAGE 1/8</div>
+  </div>
+
+  <div id="question-card">
+    <h2>CHOOSE CORRECT LOGO FOR:</h2>
+    <div class="brand-name" id="target-brand">YOUTUBE</div>
+  </div>
+
+  <div id="feedback"></div>
+
+  <div id="touch-controls">
+    <button class="choice-btn" id="left-btn">
+      <span>LEFT &#9664;</span>
+      <span class="sub">Choose Left Gate</span>
+    </button>
+    <button class="choice-btn" id="right-btn">
+      <span>&#9654; RIGHT</span>
+      <span class="sub">Choose Right Gate</span>
+    </button>
+  </div>
+
+  <div id="overlay-modal">
+    <div class="modal-box">
+      <h1 id="modal-title" style="color: #facc15;">LOGO VS BIG HEAD</h1>
+      <p id="modal-desc">Giant Evil Head is watching! Pick the correct brand logo gate to jump forward. Pick wrong and get smashed into lava!</p>
+      <button class="btn-play" id="start-btn">START CHALLENGE</button>
+    </div>
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <!-- Three.js inlined so the game works with no internet and no CDN -->
+  <script src="three.min.js"></script>
+  <script>
+
+    // ---------- LEVELS ----------
+    const LEVELS = [
+      { brand: "YOUTUBE",   correct: "left",  leftColor: "#ff0000", rightColor: "#8b0000", leftText: "PLAY", rightText: "STOP" },
+      { brand: "TIKTOK",    correct: "right", leftColor: "#25f4ee", rightColor: "#fe2c55", leftText: "BLUE", rightText: "PINK" },
+      { brand: "MINECRAFT", correct: "left",  leftColor: "#5b8c32", rightColor: "#8b5a2b", leftText: "GRASS", rightText: "DIRT" },
+      { brand: "INSTAGRAM", correct: "right", leftColor: "#3b82f6", rightColor: "#e1306c", leftText: "BLUE", rightText: "CAMERA" },
+      { brand: "NETFLIX",   correct: "left",  leftColor: "#e50914", rightColor: "#111111", leftText: "RED", rightText: "BLACK" },
+      { brand: "SPOTIFY",   correct: "right", leftColor: "#1db954", rightColor: "#1ed760", leftText: "3WAVES", rightText: "4WAVES" },
+      { brand: "APPLE",     correct: "left",  leftColor: "#f1f5f9", rightColor: "#64748b", leftText: "BATTEN", rightText: "FRESH" },
+      { brand: "KPOP BTS",  correct: "right", leftColor: "#9333ea", rightColor: "#a855f7", leftText: "WRONG", rightText: "CORRECT" }
+    ];
+
+    let currentStage = 0;
+    let gameStarted = false;
+    let isTransitioning = false;
+
+    // ---------- SCENE ----------
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f19);
+    scene.fog = new THREE.Fog(0x0b0f19, 20, 70);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 200);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.getElementById("canvas-container").appendChild(renderer.domElement);
+
+    // ---------- LIGHTING ----------
+    const amb = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(amb);
+    const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+    sun.position.set(8, 18, 10);
+    sun.castShadow = true;
+    scene.add(sun);
+    const lavaLight = new THREE.PointLight(0xff4400, 2.5, 60);
+    lavaLight.position.set(0, -4, -15);
+    scene.add(lavaLight);
+
+    // ---------- LAVA ----------
+    const lava = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+    lava.rotation.x = -Math.PI / 2;
+    lava.position.y = -6;
+    scene.add(lava);
+
+    // ---------- EVIL HEAD ----------
+    const evilHeadGroup = new THREE.Group();
+    const headMesh = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 16), new THREE.MeshLambertMaterial({ color: 0x881337 }));
+    evilHeadGroup.add(headMesh);
+    const hornGeo = new THREE.BoxGeometry(3, 8, 3);
+    const hornMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+    const leftHorn = new THREE.Mesh(hornGeo, hornMat);
+    leftHorn.position.set(-6, 10, 0); leftHorn.rotation.z = 0.3; evilHeadGroup.add(leftHorn);
+    const rightHorn = new THREE.Mesh(hornGeo, hornMat);
+    rightHorn.position.set(6, 10, 0); rightHorn.rotation.z = -0.3; evilHeadGroup.add(rightHorn);
+    const eyeGeo = new THREE.BoxGeometry(4, 2, 1);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+    leftEye.position.set(-4, 3, 8.1); evilHeadGroup.add(leftEye);
+    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+    rightEye.position.set(4, 3, 8.1); evilHeadGroup.add(rightEye);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(10, 3, 1), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    mouth.position.set(0, -4, 8.1); evilHeadGroup.add(mouth);
+    const teethMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    for (let i = -3; i <= 3; i += 2) {
+      const teeth = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.6), teethMat);
+      teeth.position.set(i * 1.4, -4, 8.6); evilHeadGroup.add(teeth);
+    }
+    evilHeadGroup.position.set(0, 10, -22);
+    scene.add(evilHeadGroup);
+
+    // ---------- PLATFORMS ----------
+    const platGeo = new THREE.BoxGeometry(12, 3, 10);
+    const grassTopMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
+    const playerPlatform = new THREE.Mesh(platGeo, grassTopMat);
+    playerPlatform.position.set(0, 0, 0); scene.add(playerPlatform);
+    const nextPlatform = new THREE.Mesh(platGeo, grassTopMat);
+    nextPlatform.position.set(0, 0, -32); scene.add(nextPlatform);
+
+    // ---------- LOGO GATES ----------
+    function makeGateTexture(text, subtext, bgColor) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor; ctx.fillRect(0, 0, 512, 512);
+      ctx.lineWidth = 24; ctx.strokeStyle = '#ffffff'; ctx.strokeRect(12, 12, 488, 488);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 70px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 210);
+      ctx.font = 'bold 48px Arial'; ctx.fillStyle = '#fef08a';
+      ctx.fillText(subtext, 256, 350);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const gateGeo = new THREE.BoxGeometry(6, 9, 1.5);
+    const leftGate = new THREE.Mesh(gateGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    leftGate.position.set(-5.5, 3.5, -16); scene.add(leftGate);
+    const rightGate = new THREE.Mesh(gateGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    rightGate.position.set(5.5, 3.5, -16); scene.add(rightGate);
+
+    // ---------- STEVE ----------
+    const steveGroup = new THREE.Group();
+    const skinMat = new THREE.MeshLambertMaterial({ color: 0xd4a373 });
+    const sHead = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), skinMat);
+    sHead.position.y = 3.6; steveGroup.add(sHead);
+    const sHair = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.6, 1.7), new THREE.MeshLambertMaterial({ color: 0x4a2e18 }));
+    sHair.position.set(0, 4.2, 0); steveGroup.add(sHair);
+    const sBody = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.0, 1.0), new THREE.MeshLambertMaterial({ color: 0x06b6d4 }));
+    sBody.position.y = 2.0; steveGroup.add(sBody);
+    const legMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
+    const sLegL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 0.9), legMat);
+    sLegL.position.set(-0.45, 0.9, 0); steveGroup.add(sLegL);
+    const sLegR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 0.9), legMat);
+    sLegR.position.set(0.45, 0.9, 0); steveGroup.add(sLegR);
+    const sArmL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.0, 0.8), skinMat);
+    sArmL.position.set(-1.15, 2.0, 0); steveGroup.add(sArmL);
+    const sArmR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.0, 0.8), skinMat);
+    sArmR.position.set(1.15, 2.0, 0); steveGroup.add(sArmR);
+    steveGroup.position.set(0, 1.5, 2);
+    scene.add(steveGroup);
+
+    camera.position.set(0, 7, 11);
+    camera.lookAt(0, 4, -15);
+
+    // ---------- UI ----------
+    function updateStageUI() {
+      const lvl = LEVELS[currentStage];
+      document.getElementById("stage-card").innerText = "STAGE " + (currentStage + 1) + "/" + LEVELS.length;
+      document.getElementById("target-brand").innerText = lvl.brand;
+      leftGate.material = new THREE.MeshLambertMaterial({ map: makeGateTexture(lvl.leftText, lvl.brand, lvl.leftColor) });
+      rightGate.material = new THREE.MeshLambertMaterial({ map: makeGateTexture(lvl.rightText, lvl.brand, lvl.rightColor) });
+      steveGroup.position.set(0, 1.5, 2);
+      steveGroup.rotation.set(0, 0, 0);
+      leftGate.position.set(-5.5, 3.5, -16);
+      rightGate.position.set(5.5, 3.5, -16);
+    }
+
+    const fb = document.getElementById("feedback");
+    function showFeedback(text, color) {
+      fb.innerText = text; fb.style.color = color; fb.style.opacity = '1';
+      fb.style.transform = 'translate(-50%, -50%) scale(1.2)';
+      setTimeout(() => {
+        fb.style.opacity = '0';
+        fb.style.transform = 'translate(-50%, -50%) scale(0.8)';
+      }, 1000);
+    }
+
+    function handleChoice(side) {
+      if (isTransitioning || !gameStarted) return;
+      isTransitioning = true;
+      const lvl = LEVELS[currentStage];
+      const isCorrect = (side === lvl.correct);
+      const targetX = (side === 'left') ? -5.5 : 5.5;
+
+      let progress = 0;
+      const startPos = steveGroup.position.clone();
+      const jumpTarget = new THREE.Vector3(targetX, 1.5, -14);
+
+      const jumpInterval = setInterval(() => {
+        progress += 0.04;
+        steveGroup.position.x = THREE.MathUtils.lerp(startPos.x, jumpTarget.x, progress);
+        steveGroup.position.z = THREE.MathUtils.lerp(startPos.z, jumpTarget.z, progress);
+        steveGroup.position.y = startPos.y + Math.sin(progress * Math.PI) * 4.5;
+        sLegL.rotation.x = Math.sin(progress * 15) * 0.8;
+        sLegR.rotation.x = -Math.sin(progress * 15) * 0.8;
+
+        if (progress >= 1) {
+          clearInterval(jumpInterval);
+          sLegL.rotation.x = 0; sLegR.rotation.x = 0;
+
+          if (isCorrect) {
+            showFeedback("CORRECT!", "#22c55e");
+            const chosenGate = (side === 'left') ? leftGate : rightGate;
+            let openProg = 0;
+            const gateInterval = setInterval(() => {
+              openProg += 0.08;
+              chosenGate.position.y += 0.6;
+              steveGroup.position.z -= 0.6;
+              if (openProg >= 1) {
+                clearInterval(gateInterval);
+                setTimeout(() => {
+                  currentStage++;
+                  if (currentStage >= LEVELS.length) {
+                    document.getElementById("modal-title").innerText = "YOU WON!";
+                    document.getElementById("modal-title").style.color = "#22c55e";
+                    document.getElementById("modal-desc").innerText = "You survived all 8 Logo Jump Challenges against the Big Head!";
+                    document.getElementById("start-btn").innerText = "PLAY AGAIN";
+                    document.getElementById("overlay-modal").style.display = "flex";
+                    gameStarted = false; isTransitioning = false;
+                  } else {
+                    updateStageUI();
+                    isTransitioning = false;
+                  }
+                }, 400);
+              }
+            }, 30);
+          } else {
+            showFeedback("WRONG!", "#ef4444");
+            let fallProg = 0;
+            const fallInterval = setInterval(() => {
+              fallProg += 0.05;
+              steveGroup.position.y -= 0.6;
+              steveGroup.rotation.x += 0.2;
+              steveGroup.rotation.z += 0.15;
+              if (fallProg >= 1) {
+                clearInterval(fallInterval);
+                setTimeout(() => {
+                  document.getElementById("modal-title").innerText = "FELL IN LAVA I";
+                  document.getElementById("modal-title").style.color = "#ef4444";
+                  document.getElementById("modal-desc").innerText = "Wrong logo picked on Stage " + (currentStage + 1) + "! The Demon crushed you into the lava pit!";
+                  document.getElementById("start-btn").innerText = "RETRY STAGE";
+                  document.getElementById("overlay-modal").style.display = "flex";
+                  gameStarted = false; isTransitioning = false;
+                }, 400);
+              }
+            }, 30);
+          }
+        }
+      }, 20);
+    }
+
+    document.getElementById("left-btn").addEventListener("click", () => handleChoice('left'));
+    document.getElementById("right-btn").addEventListener("click", () => handleChoice('right'));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") handleChoice('left');
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") handleChoice('right');
+    });
+
+    document.getElementById("start-btn").addEventListener("click", () => {
+      document.getElementById("overlay-modal").style.display = "none";
+      currentStage = 0;
+      updateStageUI();
+      gameStarted = true;
+      isTransitioning = false;
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const time = clock.getElapsedTime();
+      evilHeadGroup.position.y = 10 + Math.sin(time * 2) * 0.8;
+      evilHeadGroup.rotation.y = Math.sin(time * 0.8) * 0.1;
+      lavaLight.intensity = 2.2 + Math.sin(time * 5) * 0.5;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+  </script>
+</body>
+</html>
